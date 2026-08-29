@@ -1,0 +1,51 @@
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from .database import Base
+
+
+class CardCache(Base):
+    __tablename__ = "card_cache"
+    name: Mapped[str] = mapped_column(String, primary_key=True)
+    scryfall_id: Mapped[str | None] = mapped_column(String)
+    image_url: Mapped[str | None] = mapped_column(String)
+    mana_cost: Mapped[str | None] = mapped_column(String)
+    type_line: Mapped[str | None] = mapped_column(String)
+    oracle_text: Mapped[str | None] = mapped_column(Text)
+    colors: Mapped[list] = mapped_column(JSON, default=list)
+    legalities: Mapped[dict] = mapped_column(JSON, default=dict)
+    found: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class InventoryItem(Base):
+    __tablename__ = "inventory_items"
+    __table_args__ = (UniqueConstraint("folder", "card_name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    folder: Mapped[str] = mapped_column(String, index=True)
+    card_name: Mapped[str] = mapped_column(String, index=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+
+
+class Deck(Base):
+    __tablename__ = "decks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    format: Mapped[str] = mapped_column(String)
+    cards: Mapped[list["DeckCard"]] = relationship(cascade="all, delete-orphan")
+
+
+class DeckCard(Base):
+    __tablename__ = "deck_cards"
+    __table_args__ = (UniqueConstraint("deck_id", "card_name"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deck_id: Mapped[int] = mapped_column(ForeignKey("decks.id"))
+    card_name: Mapped[str] = mapped_column(String)
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    commander: Mapped[bool] = mapped_column(Boolean, default=False)
