@@ -1,37 +1,33 @@
 import csv, io
 from collections import OrderedDict
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from .database import Base, engine, session
 from .models import CardCache, Deck, DeckCard, InventoryItem
-from .scryfall import enrich
+from .schemas import DeckCardCreate, DeckCreate, DeckOut, DeckUpdate
+from .scryfall import HEADERS, enrich
 
-app = FastAPI(title="Arcane Vault API", version="0.2.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    async with httpx.AsyncClient(timeout=15, headers=HEADERS) as client:
+        app.state.http_client = client
+        yield
+
+
+app = FastAPI(title="Arcane Vault API", version="0.3.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def startup():
-    Base.metadata.create_all(engine)
-
-
-class DeckIn(BaseModel):
-    name: str = Field(min_length=1)
-    format: str = Field(pattern="^(commander|sixty)$")
-
-
-class CardIn(BaseModel):
-    card_name: str
-    quantity: int = Field(ge=1)
-    commander: bool = False
 
 
 @app.get("/health")
@@ -137,49 +133,76 @@ async def import_inventory(
 
 
 @app.post("/cards/enrich")
-async def card_details(payload: dict, db: Session = Depends(session)):
-    return await enrich(str(payload.get("name", "")).strip(), db)
+async def card_details(payload: dict, request: Request, db: Session = Depends(session)):
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        raise HTTPException(400, "Informe o nome da carta")
+    return await enrich(name, db, request.app.state.http_client)
 
 
-@app.get("/decks")
+def deck_view(deck: Deck):
+    return {
+        "id": deck.id,
+        "name": deck.name,
+        "format": deck.format,
+        "cards": [
+            {
+                "id": card.id,
+                "name": card.card_name,
+                "quantity": card.quantity,
+                "commander": card.commander,
+            }
+            for card in deck.cards
+        ],
+    }
+
+
+@app.get("/decks", response_model=list[DeckOut])
 def decks(db: Session = Depends(session)):
-    return [
-        {
-            "id": d.id,
-            "name": d.name,
-            "format": d.format,
-            "cards": [
-                {
-                    "id": c.id,
-                    "name": c.card_name,
-                    "quantity": c.quantity,
-                    "commander": c.commander,
-                }
-                for c in d.cards
-            ],
-        }
-        for d in db.scalars(select(Deck)).all()
-    ]
+    return [deck_view(deck) for deck in db.scalars(select(Deck)).all()]
 
 
-@app.post("/decks", status_code=201)
-def create_deck(data: DeckIn, db: Session = Depends(session)):
-    d = Deck(name=data.name, format=data.format)
+@app.post("/decks", status_code=201, response_model=DeckOut)
+def create_deck(data: DeckCreate, db: Session = Depends(session)):
+    d = Deck(name=data.name.strip(), format=data.format)
     db.add(d)
     db.commit()
     db.refresh(d)
-    return {"id": d.id, "name": d.name, "format": d.format, "cards": []}
+    return deck_view(d)
+
+
+@app.put("/decks/{deck_id}", response_model=DeckOut)
+def update_deck(deck_id: int, data: DeckUpdate, db: Session = Depends(session)):
+    deck = db.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(404, "Deck não encontrado")
+    deck.name, deck.format = data.name.strip(), data.format
+    if data.format != "commander":
+        for card in deck.cards:
+            card.commander = False
+    db.commit()
+    return deck_view(deck)
+
+
+@app.delete("/decks/{deck_id}", status_code=204)
+def delete_deck(deck_id: int, db: Session = Depends(session)):
+    deck = db.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(404, "Deck não encontrado")
+    db.delete(deck)
+    db.commit()
+    return Response(status_code=204)
 
 
 @app.post("/decks/{deck_id}/cards")
-def add_card(deck_id: int, data: CardIn, db: Session = Depends(session)):
+def add_card(deck_id: int, data: DeckCardCreate, db: Session = Depends(session)):
     deck = db.get(Deck, deck_id)
     if not deck:
         raise HTTPException(404, "Deck não encontrado")
     owned = (
         db.scalar(
             select(func.sum(InventoryItem.quantity)).where(
-                InventoryItem.card_name == data.card_name
+                func.lower(InventoryItem.card_name) == data.card_name.casefold()
             )
         )
         or 0
@@ -187,16 +210,23 @@ def add_card(deck_id: int, data: CardIn, db: Session = Depends(session)):
     current = (
         db.scalar(
             select(func.sum(DeckCard.quantity)).where(
-                DeckCard.card_name == data.card_name
+                DeckCard.deck_id == deck_id,
+                func.lower(DeckCard.card_name) == data.card_name.casefold(),
             )
         )
         or 0
     )
     if current + data.quantity > owned:
-        raise HTTPException(409, "Quantidade indisponível no inventário")
+        raise HTTPException(409, "Quantidade indisponível neste deck")
+    if data.commander and deck.format != "commander":
+        raise HTTPException(409, "Apenas decks Commander possuem comandante")
+    if data.commander:
+        for current_commander in deck.cards:
+            current_commander.commander = False
     item = db.scalar(
         select(DeckCard).where(
-            DeckCard.deck_id == deck_id, DeckCard.card_name == data.card_name
+            DeckCard.deck_id == deck_id,
+            func.lower(DeckCard.card_name) == data.card_name.casefold(),
         )
     )
     if item:
@@ -215,11 +245,33 @@ def add_card(deck_id: int, data: CardIn, db: Session = Depends(session)):
     return {"ok": True}
 
 
+@app.put("/decks/{deck_id}/commander/{card_name}")
+def set_commander(deck_id: int, card_name: str, db: Session = Depends(session)):
+    deck = db.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(404, "Deck não encontrado")
+    if deck.format != "commander":
+        raise HTTPException(409, "Este não é um deck Commander")
+    target = db.scalar(
+        select(DeckCard).where(
+            DeckCard.deck_id == deck_id,
+            func.lower(DeckCard.card_name) == card_name.casefold(),
+        )
+    )
+    if not target:
+        raise HTTPException(404, "Carta não encontrada no deck")
+    for card in deck.cards:
+        card.commander = card.id == target.id
+    db.commit()
+    return {"ok": True}
+
+
 @app.delete("/decks/{deck_id}/cards/{card_name}", status_code=204)
 def remove_card(deck_id: int, card_name: str, db: Session = Depends(session)):
     item = db.scalar(
         select(DeckCard).where(
-            DeckCard.deck_id == deck_id, DeckCard.card_name == card_name
+            DeckCard.deck_id == deck_id,
+            func.lower(DeckCard.card_name) == card_name.casefold(),
         )
     )
     if not item:
@@ -229,3 +281,4 @@ def remove_card(deck_id: int, card_name: str, db: Session = Depends(session)):
     else:
         db.delete(item)
     db.commit()
+    return Response(status_code=204)

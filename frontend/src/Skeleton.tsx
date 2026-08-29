@@ -1,0 +1,2 @@
+export function CollectionSkeleton() { return <div className="skeleton-grid" aria-label="Carregando coleção">{Array.from({ length: 10 }, (_, i) => <div className="card-skeleton skeleton" key={i} />)}</div> }
+export function DeckSkeleton() { return <div className="deck-skeleton" aria-label="Carregando deck">{Array.from({ length: 6 }, (_, i) => <div className="line-skeleton skeleton" key={i} />)}</div> }

@@ -1,12 +1,11 @@
 :root {
     font-family: Inter, system-ui;
-    color: #edf0ed;
-    background: #0c0f0d;
-    --accent: #b9f26a;
-    --surface: #151a17;
-    --surface2: #1c231e;
-    --line: #303a33;
-    --muted: #8c978f
+    color: #e8ebe8;
+    background: #0f1210;
+    --g: #b9f26a;
+    --line: #303732;
+    --surface: #171b18;
+    --muted: #7d867f
 }
 
 * {
@@ -18,6 +17,7 @@ body {
 }
 
 button,
+label,
 input,
 select {
     font: inherit
@@ -27,35 +27,39 @@ button {
     cursor: pointer
 }
 
+button:disabled {
+    cursor: wait;
+    opacity: .55
+}
+
 main {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
     min-height: 100vh
 }
 
 .sidebar {
     border-right: 1px solid var(--line);
-    padding: 18px 14px;
+    padding: 20px 14px;
     display: flex;
     flex-direction: column;
     gap: 5px;
     height: 100vh;
     position: sticky;
     top: 0;
-    overflow: auto;
-    background: #101411
+    overflow: auto
 }
 
 .brand {
     display: flex;
-    gap: 11px;
+    gap: 10px;
     align-items: center;
-    padding: 2px 8px 22px
+    padding: 0 8px 22px
 }
 
 .brand i {
-    background: #252d27;
-    color: var(--accent);
+    background: #242c25;
+    color: var(--g);
     border: 1px solid #556452;
     padding: 10px 7px;
     border-radius: 10px;
@@ -79,11 +83,6 @@ h2 {
     font-size: 10px
 }
 
-.sidebar>p {
-    letter-spacing: .16em;
-    margin: 20px 9px 5px
-}
-
 .nav,
 .folder {
     display: flex;
@@ -91,9 +90,9 @@ h2 {
     gap: 9px;
     border: 0;
     background: none;
-    color: #aeb6b0;
-    padding: 10px;
-    border-radius: 8px;
+    color: #9ea59f;
+    padding: 9px;
+    border-radius: 7px;
     text-align: left
 }
 
@@ -102,9 +101,15 @@ h2 {
 }
 
 .nav.active,
-.folder.on {
-    background: #233025;
-    color: var(--accent)
+.folder.on,
+.deck-list button.active {
+    background: #243025;
+    color: var(--g)
+}
+
+.sidebar>p {
+    letter-spacing: .16em;
+    margin: 20px 9px 5px
 }
 
 .folder span {
@@ -113,56 +118,29 @@ h2 {
     text-overflow: ellipsis
 }
 
-.sidebar select,
-.intent select,
-.intent input {
-    background: var(--surface2);
+.sidebar select {
+    background: var(--surface);
     color: white;
     border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 9px
+}
+
+.upload {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: auto;
+    border: 1px dashed #4b554e;
     padding: 10px;
     border-radius: 8px;
-    width: 100%
+    cursor: pointer;
+    font-size: 12px
 }
 
-.catalog {
-    margin-top: auto;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    padding: 11px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px
-}
-
-.catalog small,
-.catalog span {
-    color: var(--muted);
-    font-size: 10px
-}
-
-.catalog progress {
-    width: 100%;
-    accent-color: var(--accent)
-}
-
-.catalog button,
-.upload {
-    border: 1px solid #4b584e;
-    background: none;
-    color: #dce3dd;
-    padding: 8px;
-    border-radius: 7px;
-    text-align: center
-}
-
-.upload {
-    margin-top: 4px
-}
-
-.status {
-    color: var(--muted);
-    padding: 8px
+.upload.disabled {
+    opacity: .6
 }
 
 .workspace {
@@ -179,7 +157,7 @@ h2 {
 }
 
 .workspace header small {
-    color: var(--accent);
+    color: var(--g);
     font-size: 9px;
     letter-spacing: .15em
 }
@@ -189,10 +167,10 @@ h1 {
 }
 
 .primary {
-    background: var(--accent);
+    background: var(--g);
     color: #17200f;
     border: 0;
-    padding: 10px 14px;
+    padding: 10px 13px;
     border-radius: 8px;
     font-weight: 800
 }
@@ -208,7 +186,7 @@ h1 {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: var(--surface);
+    background: #191e1b;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 0 10px;
@@ -232,33 +210,34 @@ h1 {
 
 .body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px
+    grid-template-columns: minmax(0, 1fr) 310px
 }
 
-.grid {
+.grid,
+.skeleton-grid {
     padding: 22px 26px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 14px;
     align-content: start
 }
 
-.grid article {
+.card-tile {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 11px;
+    border-radius: 10px;
     overflow: hidden;
     position: relative;
-    cursor: grab;
+    cursor: pointer;
     transition: .15s
 }
 
-.grid article:hover {
+.card-tile:hover {
     transform: translateY(-2px);
-    border-color: #56685a
+    border-color: #526056
 }
 
-.grid article>img,
+.card-tile>img,
 .placeholder {
     width: 100%;
     aspect-ratio: 488/680;
@@ -270,25 +249,25 @@ h1 {
     color: #b9f26a33
 }
 
-.grid article>div:not(.placeholder) {
+.card-tile>div:not(.placeholder) {
     padding: 9px 34px 10px 10px;
     display: flex;
     flex-direction: column
 }
 
-.grid article b {
+.card-tile b {
     font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis
 }
 
-.grid article small {
+.card-tile small {
     font-size: 9px;
-    color: var(--muted)
+    color: #788078
 }
 
-.grid article em {
+.card-tile em {
     position: absolute;
     right: 7px;
     top: 7px;
@@ -298,67 +277,160 @@ h1 {
     font-size: 10px
 }
 
-.grid article button {
+.card-tile>button {
     position: absolute;
     right: 7px;
     bottom: 8px;
     border: 1px solid #465048;
     background: #242a26;
-    color: var(--accent);
+    color: var(--g);
     border-radius: 5px
 }
 
-.deck {
+.deck-panel {
     border-left: 1px solid var(--line);
     padding: 20px;
-    background: #121713;
+    background: #141815;
     position: relative;
     min-height: calc(100vh - 143px)
 }
 
-.deck h2 {
+.deck-panel h2 {
     margin: 3px 0 16px
 }
 
-.deck>strong {
+.deck-panel>strong {
     position: absolute;
     right: 20px;
     top: 20px
 }
 
-.deck>p {
+.deck-panel>p {
     display: flex;
     gap: 9px;
-    background: var(--surface2);
+    background: #1e241f;
     margin: 5px 0;
     padding: 8px;
-    border-radius: 6px;
+    border-radius: 5px;
     font-size: 11px;
     align-items: center
 }
 
-.deck>p b {
-    color: var(--accent)
+.deck-panel>p>b {
+    color: var(--g)
 }
 
-.deck>p span {
+.deck-panel>p span {
     flex: 1
 }
 
-.deck>p button {
+.deck-panel>p span small {
+    display: block;
+    color: var(--g);
+    font-size: 8px
+}
+
+.deck-panel>p button {
     border: 0;
     background: none;
-    color: #e89898
+    color: #eaa
+}
+
+.commander {
+    border: 1px solid #647d57 !important
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    min-height: 150px;
+    color: #aab2ac;
+    padding: 24px
+}
+
+.empty small {
+    color: var(--muted)
+}
+
+.deck-page {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 88px)
+}
+
+.deck-list {
+    border-right: 1px solid var(--line);
+    padding: 14px
+}
+
+.deck-list button {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: none;
+    color: #ddd;
+    border: 0;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: left
+}
+
+.deck-list small {
+    color: var(--muted)
+}
+
+.deck-detail {
+    padding: 26px;
+    position: relative
+}
+
+.deck-actions {
+    display: flex;
+    gap: 8px;
+    position: absolute;
+    right: 26px;
+    top: 24px
+}
+
+.deck-actions button,
+.deck-row button {
+    background: #222923;
+    color: #ddd;
+    border: 1px solid #455047;
+    border-radius: 6px;
+    padding: 7px 9px
+}
+
+.deck-actions .danger {
+    color: #f1a6a6;
+    border-color: #633
+}
+
+.deck-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding: 11px
+}
+
+.deck-row>span {
+    flex: 1
 }
 
 .modal {
     position: fixed;
     inset: 0;
-    background: #050706d9;
+    background: #050706d8;
     display: grid;
     place-items: center;
     padding: 20px;
-    z-index: 10
+    z-index: 20
 }
 
 .modal>section {
@@ -367,23 +439,26 @@ h1 {
     border: 1px solid #485148;
     border-radius: 14px;
     padding: 20px;
-    display: grid;
-    grid-template-columns: 250px 1fr;
-    gap: 22px;
     position: relative
 }
 
-.modal img {
+.card-dialog {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 22px
+}
+
+.card-dialog img {
     width: 100%;
     border-radius: 10px
 }
 
-.modal h2 {
+.card-dialog h2 {
     font-size: 28px;
     margin: 5px 0
 }
 
-.modal p {
+.card-dialog p {
     white-space: pre-line;
     color: #c3c8c4;
     line-height: 1.55
@@ -396,156 +471,121 @@ h1 {
     background: #151815;
     color: white;
     border: 0;
-    font-size: 24px
+    font-size: 22px
 }
 
 .mana {
-    color: var(--accent)
+    color: var(--g)
 }
 
-.analysis>header .identity {
-    padding: 8px 13px;
-    background: #273229;
-    border: 1px solid #536057;
-    border-radius: 99px
+.form-dialog {
+    max-width: 440px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 15px
 }
 
-.intent {
-    display: grid;
-    grid-template-columns: 160px 1fr 1fr auto;
-    gap: 12px;
-    padding: 18px 27px;
-    border-bottom: 1px solid var(--line);
-    align-items: end
+.form-dialog label {
+    font-size: 12px;
+    color: #aab2ac
 }
 
-.intent label {
-    font-size: 11px;
-    color: var(--muted)
-}
-
-.intent input,
-.intent select {
+.form-dialog input,
+.form-dialog select {
     display: block;
-    margin-top: 6px
-}
-
-.analysis-grid {
-    padding: 24px 27px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px
-}
-
-.panel,
-.bracket-card {
-    background: var(--surface);
+    width: 100%;
+    margin-top: 6px;
+    background: #131714;
+    color: white;
     border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 18px
+    padding: 11px;
+    border-radius: 7px
 }
 
-.panel h2,
-.bracket-card h2 {
-    margin: 0 0 14px
+.feedback {
+    position: fixed;
+    left: 255px;
+    bottom: 18px;
+    background: #263028;
+    border: 1px solid #536057;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none
 }
 
-.bracket-card {
-    background: linear-gradient(145deg, #263428, #172019);
-    border-color: #536c58
+.feedback:not(:empty) {
+    opacity: 1
 }
 
-.bracket-card>strong {
-    display: block;
-    font: 72px Georgia;
-    color: var(--accent);
-    line-height: 1
+.feedback.error {
+    background: #3a2020;
+    border-color: #784848
 }
 
-.bracket-card p,
-.panel p {
-    color: #bbc4bd
+.skeleton {
+    background: linear-gradient(90deg, #1b211d 25%, #29312b 50%, #1b211d 75%);
+    background-size: 200% 100%;
+    animation: pulse 1.3s infinite
 }
 
-.finding {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px;
-    border-top: 1px solid var(--line);
-    padding: 10px 0
+.card-skeleton {
+    aspect-ratio: 488/680;
+    border-radius: 10px
 }
 
-.finding span {
-    color: var(--accent);
-    font-size: 11px
+.deck-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 16px
 }
 
-.finding small {
-    grid-column: 1/-1;
-    color: var(--muted)
+.line-skeleton {
+    height: 38px;
+    border-radius: 6px
 }
 
-.warning {
-    color: #e9bd75 !important
+.image-skeleton {
+    aspect-ratio: 488/680;
+    border-radius: 10px
 }
 
-.empty {
-    padding: 60px;
-    text-align: center;
-    color: var(--muted)
+.title-skeleton {
+    height: 38px;
+    border-radius: 6px;
+    margin: 35px 0 20px
 }
 
-@media(max-width:900px) {
+.text-skeleton {
+    height: 150px;
+    border-radius: 6px
+}
+
+.mobile-nav {
+    display: none
+}
+
+@keyframes pulse {
+    to {
+        background-position: -200% 0
+    }
+}
+
+@media(max-width:800px) {
     main {
-        display: block
+        display: block;
+        padding-bottom: 66px
     }
 
     .sidebar {
-        position: static;
-        height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--line)
-    }
-
-    .sidebar .folder,
-    .sidebar>p {
         display: none
     }
 
-    .catalog {
-        margin-top: 10px
-    }
-
-    .body {
-        display: block
-    }
-
-    .deck {
-        border-left: 0;
-        border-top: 1px solid var(--line);
-        min-height: auto
-    }
-
-    .analysis-grid {
-        grid-template-columns: 1fr 1fr
-    }
-
-    .intent {
-        grid-template-columns: 1fr 1fr
-    }
-
-    .intent button {
-        grid-column: 1/-1
-    }
-}
-
-@media(max-width:560px) {
-    .brand {
-        padding-bottom: 10px
-    }
-
     .workspace header {
-        height: 72px;
+        height: 74px;
         padding: 12px
     }
 
@@ -557,38 +597,95 @@ h1 {
         display: none
     }
 
-    .grid {
+    .body {
+        display: block
+    }
+
+    .grid,
+    .skeleton-grid {
         padding: 12px;
         grid-template-columns: repeat(2, 1fr);
         gap: 9px
     }
 
-    .modal>section {
+    .deck-panel {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        min-height: auto;
+        padding: 14px
+    }
+
+    .deck-page {
+        display: block
+    }
+
+    .deck-list {
+        display: flex;
+        overflow: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .deck-list button {
+        min-width: 170px
+    }
+
+    .deck-detail {
+        padding: 16px
+    }
+
+    .deck-actions {
+        position: static;
+        margin-bottom: 20px
+    }
+
+    .deck-row {
+        flex-wrap: wrap
+    }
+
+    .card-dialog {
         grid-template-columns: 1fr;
         max-height: 90vh;
         overflow: auto
     }
 
-    .modal img {
-        max-width: 220px;
+    .card-dialog img {
+        max-width: 230px;
         margin: auto
     }
 
-    .analysis-grid,
-    .intent {
-        grid-template-columns: 1fr;
-        padding: 12px
+    .mobile-nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 58px;
+        background: #121713;
+        border-top: 1px solid var(--line);
+        z-index: 15
     }
 
-    .analysis>header {
-        align-items: flex-start
+    .mobile-nav button {
+        border: 0;
+        background: none;
+        color: #89928b;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center
     }
 
-    .analysis>header .identity {
-        font-size: 11px
+    .mobile-nav button.active {
+        color: var(--g)
     }
 
-    .deck {
-        padding: 12px
+    .feedback {
+        left: 12px;
+        right: 12px;
+        bottom: 70px
     }
 }
+
+
