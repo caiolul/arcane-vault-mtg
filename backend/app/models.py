@@ -1,5 +1,6 @@
 from sqlalchemy import (
     Boolean,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -15,12 +16,20 @@ class CardCache(Base):
     __tablename__ = "card_cache"
     name: Mapped[str] = mapped_column(String, primary_key=True)
     scryfall_id: Mapped[str | None] = mapped_column(String)
+    oracle_id: Mapped[str | None] = mapped_column(String, index=True)
     image_url: Mapped[str | None] = mapped_column(String)
+    image_small: Mapped[str | None] = mapped_column(String)
     mana_cost: Mapped[str | None] = mapped_column(String)
+    mana_value: Mapped[float | None] = mapped_column(Float)
     type_line: Mapped[str | None] = mapped_column(String)
     oracle_text: Mapped[str | None] = mapped_column(Text)
     colors: Mapped[list] = mapped_column(JSON, default=list)
+    color_identity: Mapped[list] = mapped_column(JSON, default=list)
+    keywords: Mapped[list] = mapped_column(JSON, default=list)
     legalities: Mapped[dict] = mapped_column(JSON, default=dict)
+    set_code: Mapped[str | None] = mapped_column(String)
+    rarity: Mapped[str | None] = mapped_column(String)
+    collector_number: Mapped[str | None] = mapped_column(String)
     found: Mapped[bool] = mapped_column(Boolean, default=True)
 
 

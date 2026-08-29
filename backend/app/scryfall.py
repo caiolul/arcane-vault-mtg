@@ -19,6 +19,8 @@ def view(card: CardCache):
         "type_line": card.type_line,
         "oracle_text": card.oracle_text,
         "colors": card.colors,
+        "color_identity": card.color_identity,
+        "keywords": card.keywords,
         "legalities": card.legalities,
         "found": card.found,
     }
@@ -39,9 +41,20 @@ async def enrich(name: str, db: Session, client: httpx.AsyncClient):
     except httpx.HTTPError as exc:
         raise HTTPException(502, "Não foi possível consultar o Scryfall.") from exc
     if response.status_code == 404:
-        card = CardCache(name=normalized, found=False, colors=[], legalities={})
+        card = CardCache(
+            name=normalized,
+            found=False,
+            colors=[],
+            color_identity=[],
+            keywords=[],
+            legalities={},
+        )
         db.add(card)
-        db.commit()
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
         return view(card)
     if response.status_code == 429:
         raise HTTPException(
@@ -62,17 +75,32 @@ async def enrich(name: str, db: Session, client: httpx.AsyncClient):
     mana = data.get("mana_cost") or " // ".join(
         face.get("mana_cost", "") for face in faces
     )
+    small_image = (data.get("image_uris") or {}).get("small") or (
+        (faces[0].get("image_uris") or {}).get("small") if faces else None
+    )
     card = CardCache(
         name=normalized,
         scryfall_id=data.get("id"),
+        oracle_id=data.get("oracle_id"),
         image_url=image,
+        image_small=small_image,
         mana_cost=mana,
+        mana_value=data.get("cmc"),
         type_line=data.get("type_line"),
         oracle_text=oracle,
         colors=data.get("colors", []),
+        color_identity=data.get("color_identity", []),
+        keywords=data.get("keywords", []),
         legalities=data.get("legalities", {}),
+        set_code=data.get("set"),
+        rarity=data.get("rarity"),
+        collector_number=data.get("collector_number"),
         found=True,
     )
     db.add(card)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return view(card)
