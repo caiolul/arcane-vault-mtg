@@ -1,1 +1,1 @@
-{"name":"arcane-vault-web","private":true,"version":"0.2.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"react":"19.2.0","react-dom":"19.2.0"},"devDependencies":{"@vitejs/plugin-react":"6.0.2","vite":"8.0.13","typescript":"5.9.3"}}
+{"name":"arcane-vault-web","private":true,"version":"0.4.0","type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"react":"19.2.0","react-dom":"19.2.0"},"devDependencies":{"@vitejs/plugin-react":"6.0.2","vite":"8.0.13","typescript":"5.9.3"}}

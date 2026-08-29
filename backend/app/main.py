@@ -1,3 +1,4 @@
+import asyncio
 import csv, io
 from collections import OrderedDict
 from contextlib import asynccontextmanager
@@ -7,21 +8,23 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, Up
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
-from .database import Base, engine, session
+from .analysis import analyze
+from .database import Base, engine, migrate_legacy_schema, session
 from .models import CardCache, Deck, DeckCard, InventoryItem
-from .schemas import DeckCardCreate, DeckCreate, DeckOut, DeckUpdate
-from .scryfall import HEADERS, enrich
+from .schemas import DeckCardCreate, DeckCreate, DeckOut, DeckPreferences, DeckUpdate
+from .scryfall import HEADERS, catalog_status, enrich, sync_catalog
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    migrate_legacy_schema()
     async with httpx.AsyncClient(timeout=15, headers=HEADERS) as client:
         app.state.http_client = client
         yield
 
 
-app = FastAPI(title="Arcane Vault API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="Arcane Vault API", version="0.4.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -58,6 +61,9 @@ def inventory(q: str = "", folder: str | None = None, db: Session = Depends(sess
                     "type_line": c.type_line,
                     "oracle_text": c.oracle_text,
                     "colors": c.colors,
+                    "color_identity": c.color_identity,
+                    "mana_value": c.mana_value,
+                    "keywords": c.keywords,
                 }
                 if c
                 else None
@@ -145,6 +151,9 @@ def deck_view(deck: Deck):
         "id": deck.id,
         "name": deck.name,
         "format": deck.format,
+        "intent": deck.intent or "casual",
+        "strategy": deck.strategy,
+        "win_condition": deck.win_condition,
         "cards": [
             {
                 "id": card.id,
@@ -180,6 +189,22 @@ def update_deck(deck_id: int, data: DeckUpdate, db: Session = Depends(session)):
     if data.format != "commander":
         for card in deck.cards:
             card.commander = False
+    db.commit()
+    return deck_view(deck)
+
+
+@app.patch("/decks/{deck_id}", response_model=DeckOut)
+def update_deck_preferences(
+    deck_id: int, data: DeckPreferences, db: Session = Depends(session)
+):
+    deck = db.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(404, "Deck não encontrado")
+    deck.intent, deck.strategy, deck.win_condition = (
+        data.intent,
+        data.strategy,
+        data.win_condition,
+    )
     db.commit()
     return deck_view(deck)
 
@@ -282,3 +307,44 @@ def remove_card(deck_id: int, card_name: str, db: Session = Depends(session)):
         db.delete(item)
     db.commit()
     return Response(status_code=204)
+
+
+@app.get("/catalog/status")
+def get_catalog_status(db: Session = Depends(session)):
+    return catalog_status(db)
+
+
+@app.post("/catalog/sync", status_code=202)
+async def start_catalog_sync(request: Request, db: Session = Depends(session)):
+    status = catalog_status(db)
+    if status["state"] != "running":
+        asyncio.create_task(sync_catalog(request.app.state.http_client))
+    return {"started": status["state"] != "running"}
+
+
+@app.get("/decks/{deck_id}/analysis")
+def deck_analysis(deck_id: int, db: Session = Depends(session)):
+    deck = db.get(Deck, deck_id)
+    if not deck:
+        raise HTTPException(404, "Deck não encontrado")
+    cards = []
+    for item in deck.cards:
+        cached = db.get(CardCache, item.card_name.casefold())
+        cards.append(
+            {
+                "name": item.card_name,
+                "quantity": item.quantity,
+                "commander": item.commander,
+                "oracle_text": cached.oracle_text if cached else None,
+                "type_line": cached.type_line if cached else None,
+                "color_identity": cached.color_identity if cached else [],
+                "found": bool(cached and cached.found),
+            }
+        )
+    result = analyze(cards, deck.intent or "casual")
+    result["declared"] = {
+        "intent": deck.intent or "casual",
+        "strategy": deck.strategy,
+        "win_condition": deck.win_condition,
+    }
+    return result

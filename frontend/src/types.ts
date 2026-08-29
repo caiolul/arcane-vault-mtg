@@ -1,0 +1,6 @@
+export type Details = { image_url?: string; mana_cost?: string; mana_value?: number; type_line?: string; oracle_text?: string; colors?: string[]; color_identity?: string[]; keywords?: string[]; found?: boolean };
+export type Card = { id: number; folder: string; name: string; quantity: number; details?: Details };
+export type DeckCard = { id: number; name: string; quantity: number; commander: boolean };
+export type Deck = { id: number; name: string; format: "commander" | "sixty"; intent: string; strategy?: string; win_condition?: string; cards: DeckCard[] };
+export type CatalogStatus = { state: "idle" | "running" | "ready" | "error"; processed: number; cards: number; message: string; updated_at?: string };
+export type DeckAnalysis = { color_name: string; color_identity: string[]; tribes: { name: string; count: number }[]; strategies: { name: string; score: number; evidence: string[] }[]; win_conditions: { name: string; support: number; cards: string[] }[]; combos: { cards: string[]; result: string; infinite: boolean }[]; bracket: { value: number; confidence: number; game_changers: string[]; explanation: string }; warnings: string[]; disclaimer: string; declared: { intent: string; strategy?: string; win_condition?: string } };

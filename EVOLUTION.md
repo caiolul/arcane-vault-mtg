@@ -2,10 +2,18 @@
 
 Este arquivo registra decisões de produto e alterações técnicas. Cada nova entrega deve acrescentar uma entrada sem apagar o histórico.
 
+## 0.4.0 — integração e coerência
+
+- Conectados os módulos de catálogo e análise que estavam presentes, mas sem rotas ou interface.
+- Adicionada migração compatível com volumes antigos.
+- Corrigido o nome do arquivo de tipos do frontend.
+- Documentação revisada para refletir somente funcionalidades executáveis.
+- Mantida a decisão de catálogo Oracle completo com imagens sob demanda.
+
 ## 0.3.0 — catálogo local e inteligência de decks
 
 ### Catálogo
-- Substituído o enriquecimento exclusivamente sob demanda por sincronização opcional do `Default Cards` Bulk Data do Scryfall.
+- Substituído o enriquecimento exclusivamente sob demanda por sincronização opcional do `Oracle Cards` Bulk Data do Scryfall.
 - Download e importação executados em segundo plano, com estado e progresso consultáveis pela interface.
 - Importação em streaming (`ijson`) para não carregar o arquivo inteiro na memória.
 - Mantido o enriquecimento unitário como fallback para cartas ausentes.

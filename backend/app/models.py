@@ -47,6 +47,9 @@ class Deck(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String)
     format: Mapped[str] = mapped_column(String)
+    intent: Mapped[str] = mapped_column(String, default="casual")
+    strategy: Mapped[str | None] = mapped_column(String)
+    win_condition: Mapped[str | None] = mapped_column(Text)
     cards: Mapped[list["DeckCard"]] = relationship(
         cascade="all, delete-orphan", back_populates="deck"
     )
